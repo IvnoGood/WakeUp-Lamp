@@ -48,10 +48,10 @@ void removeAlarm();
 void setup() {
   Serial.begin(9600);
   pinMode(LED_BUILTIN, OUTPUT);
-  Serial.println();
+  digitalWrite(LED_BUILTIN, HIGH);
   //--- begin led setup ---
   FastLED.addLeds<WS2812, DATA_PIN, GRB>(leds, NUM_LEDS);
-  FastLED.setBrightness(100);
+  FastLED.setBrightness(50);
   Serial.println("Starting up...");
 
   // --- Connect to WiFi ---
@@ -85,8 +85,6 @@ void setup() {
   delay(1000);
   FastLED.clear();
   FastLED.show();
-  pinMode(LED_BUILTIN, OUTPUT);
-  digitalWrite(LED_BUILTIN, LOW);
   ledIsOn = false;
 }
 
@@ -96,7 +94,7 @@ void loop() {
   if (!isLunching) {
     checkForProcedure();
   }
-  delay(1000);
+  delay(500);
 }
 
 // --- Handler Functions ---
@@ -203,6 +201,7 @@ void lightProcedure(JsonDocument& doc) {
 
   if (isLunching) {
     while (multiplier - 1 < alarm["sunriseTime"]) {
+      server.handleClient(); 
       if (isLunching) {
         bright = floor(currentStep * multiplier);
         //sendToLamp(ip, bright);
@@ -214,7 +213,11 @@ void lightProcedure(JsonDocument& doc) {
         }
         Serial.println(bright);
         multiplier++;
-        delay(60000);  // simulate sleep(1000)
+        for (int k=0; k < 60; k++) {
+           server.handleClient();
+           if(!isLunching) break; 
+           delay(1000);
+        }
       } else {
         //sendToLamp(ip, alarm.brightness);
         FastLED.setBrightness(bright);
